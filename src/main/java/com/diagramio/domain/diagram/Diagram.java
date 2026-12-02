@@ -34,6 +34,10 @@ public class Diagram {
         this.updatedAt = updatedAt;
     }
 
+    public Diagram copy() {
+        return new Diagram(id, title, diagramType, data, version, isPublic, ownerId, updatedBy, createdAt, updatedAt);
+    }
+
     public boolean isOwner(UUID userId) {
         return ownerId != null && ownerId.equals(userId);
     }

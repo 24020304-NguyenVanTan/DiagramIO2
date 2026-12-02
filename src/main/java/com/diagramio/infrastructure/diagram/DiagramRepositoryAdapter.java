@@ -7,20 +7,38 @@ import com.diagramio.domain.exception.OptimisticLockConflictException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Repository
 public class DiagramRepositoryAdapter implements DiagramRepository {
 
     private final DiagramJpaRepository repository;
     private final DiagramMapper mapper;
+    private final Cache diagramCache;
 
     public DiagramRepositoryAdapter(DiagramJpaRepository repository, DiagramMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
+        this.diagramCache = null;
+    }
+
+    @Autowired
+    public DiagramRepositoryAdapter(DiagramJpaRepository repository, DiagramMapper mapper,
+                                    ObjectProvider<CacheManager> cacheManagerProvider) {
+        this.repository = repository;
+        this.mapper = mapper;
+        CacheManager manager = cacheManagerProvider.getIfAvailable();
+        this.diagramCache = manager != null ? manager.getCache("diagramById") : null;
     }
 
     /**
@@ -28,6 +46,7 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
      * nếu người khác vừa ghi trước thì trả về 409 thay vì lỗi lúc commit.
      */
     @Override
+    @CacheEvict(cacheNames = "diagramById", key = "#diagram.id", condition = "#diagram.id != null", beforeInvocation = true)
     public Diagram save(Diagram diagram) {
         try {
             return mapper.toDomain(repository.saveAndFlush(mapper.toEntity(diagram)));
@@ -39,7 +58,18 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
 
     @Override
     public Optional<Diagram> findById(UUID id) {
-        return repository.findById(id).map(mapper::toDomain);
+        boolean useCache = diagramCache != null && !TransactionSynchronizationManager.isActualTransactionActive();
+        if (useCache) {
+            Diagram cached = diagramCache.get(id, Diagram.class);
+            if (cached != null) {
+                return Optional.of(cached.copy());
+            }
+        }
+        Optional<Diagram> loaded = repository.findById(id).map(mapper::toDomain);
+        if (useCache && loaded.isPresent()) {
+            diagramCache.put(id, loaded.get().copy());
+        }
+        return loaded;
     }
 
     @Override
@@ -67,6 +97,10 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
     }
 
     @Override
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "diagramById", key = "#id"),
+            @CacheEvict(cacheNames = "shareByToken", allEntries = true)
+    })
     public void deleteById(UUID id) {
         repository.deleteById(id);
     }
