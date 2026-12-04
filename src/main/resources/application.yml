@@ -6,7 +6,7 @@ spring:
     url: jdbc:postgresql://localhost:5432/diagram_app
     username: root
     password: secretpassword
-    #test
+    #test: Pool size: số connection đến db của app
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -16,7 +16,7 @@ spring:
       ddl-auto: validate # Schema do Flyway quản lý, Hibernate chỉ kiểm tra
   flyway:
     enabled: true
-  #test
+  #test: java virtual thread
   threads:
     virtual:
       enabled: true
@@ -24,7 +24,7 @@ spring:
 server:
   # Sau proxy/load balancer: dùng X-Forwarded-Host/Proto để ghép đúng địa chỉ bên ngoài (vd. shareUrl)
   forward-headers-strategy: framework
-  #test
+  #test: nén json
   compression:
     enabled: true
     mime-types: application/json
