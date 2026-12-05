@@ -1,6 +1,7 @@
 package com.diagramio.infrastructure.diagram;
 
 import com.diagramio.domain.diagram.Diagram;
+import com.diagramio.domain.diagram.DiagramData;
 import com.diagramio.domain.diagram.DiagramRepository;
 import com.diagramio.domain.diagram.DiagramType;
 import com.diagramio.domain.exception.OptimisticLockConflictException;
@@ -75,7 +76,7 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
     @Override
     public List<Diagram> findByOwnerId(UUID ownerId, DiagramType diagramType, String title, int page, int size) {
         return findPage(ownerId, diagramType, title, PageRequest.of(page, size))
-                .map(mapper::toDomain)
+                .map(DiagramRepositoryAdapter::toSummaryDomain)
                 .getContent();
     }
 
@@ -87,7 +88,7 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
     @Override
     public List<Diagram> findPublicDiagrams(int page, int size) {
         return repository.findByIsPublicTrue(PageRequest.of(page, size))
-                .map(mapper::toDomain)
+                .map(DiagramRepositoryAdapter::toSummaryDomain)
                 .getContent();
     }
 
@@ -105,7 +106,7 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
         repository.deleteById(id);
     }
 
-    private Page<DiagramEntity> findPage(
+    private Page<DiagramSummaryView> findPage(
             UUID ownerId, DiagramType diagramType, String title, PageRequest pageRequest) {
         boolean hasDiagramType = diagramType != null;
         boolean hasTitle = title != null && !title.isBlank();
@@ -121,5 +122,20 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
             return repository.findByOwnerIdAndTitleContainingIgnoreCase(ownerId, title, pageRequest);
         }
         return repository.findByOwnerId(ownerId, pageRequest);
+    }
+
+    private static Diagram toSummaryDomain(DiagramSummaryView view) {
+        return new Diagram(
+                view.getId(),
+                view.getTitle(),
+                DiagramType.from(view.getDiagramType()),
+                DiagramData.EMPTY,
+                view.getVersion(),
+                view.isPublic(),
+                view.getOwnerId(),
+                view.getUpdatedBy(),
+                view.getCreatedAt(),
+                view.getUpdatedAt()
+        );
     }
 }

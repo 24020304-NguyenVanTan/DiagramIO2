@@ -7,17 +7,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface DiagramJpaRepository extends JpaRepository<DiagramEntity, UUID> {
 
-    Page<DiagramEntity> findByOwnerId(UUID ownerId, Pageable pageable);
+    Page<DiagramSummaryView> findByOwnerId(UUID ownerId, Pageable pageable);
 
-    Page<DiagramEntity> findByOwnerIdAndDiagramType(
+    Page<DiagramSummaryView> findByOwnerIdAndDiagramType(
             UUID ownerId, String diagramType, Pageable pageable);
 
-    Page<DiagramEntity> findByOwnerIdAndTitleContainingIgnoreCase(
+    Page<DiagramSummaryView> findByOwnerIdAndTitleContainingIgnoreCase(
             UUID ownerId, String title, Pageable pageable);
 
-    Page<DiagramEntity> findByOwnerIdAndDiagramTypeAndTitleContainingIgnoreCase(
+    Page<DiagramSummaryView> findByOwnerIdAndDiagramTypeAndTitleContainingIgnoreCase(
             UUID ownerId, String diagramType, String title,
             Pageable pageable);
 
-    Page<DiagramEntity> findByIsPublicTrue(Pageable pageable);
+    Page<DiagramSummaryView> findByIsPublicTrue(Pageable pageable);
 }
