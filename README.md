@@ -2,13 +2,6 @@
 
 DiagramIO là backend REST API (JSON) cho một web vẽ sơ đồ UML và ERD trực tuyến: quản lý tài khoản, lưu trữ sơ đồ, lịch sử phiên bản và chia sẻ sơ đồ qua link. Đây là bài tập lớn môn Kiến trúc phần mềm, pha 1. Bản này là baseline, ưu tiên chạy đúng và đơn giản; hiệu năng được đo trên Kaggle CPU để làm mốc so sánh cho pha 2.
 
-| Thành viên | Phụ trách |
-|---|---|
-| Hoàng Gia Bảo | Quản lý sơ đồ |
-| Phạm Minh | Khung dự án, xác thực người dùng
-| Chí Long | Lịch sử phiên bản |
-| Hưng Hoàng | Chia sẻ và phân quyền |
-
 ## 1. Bài toán và phạm vi
 
 Sinh viên công nghệ thường xuyên vẽ sơ đồ UML và ERD khi làm đồ án. Mỗi bản vẽ có cấu trúc riêng, cần lưu lại lịch sử chỉnh sửa và chia sẻ cho người khác xem hoặc cùng sửa. Hệ thống có hai loại người dùng:
@@ -167,7 +160,7 @@ Một số việc thường làm khác:
 
 ## 6. Kiểm thử tải trên Kaggle
 
-Link notebook: https://www.kaggle.com/code/minhwayne/diagramio
+Link notebook: https://www.kaggle.com/code/ngvntan/diagramio
 
 Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQL 16 và công cụ Locust (headless) được khởi chạy trực tiếp trên cùng một Kaggle Notebook (`localhost:8080`). Việc kiểm thử trên `localhost` giúp loại bỏ hoàn toàn độ trễ đường truyền Internet và đo lường chính xác hiệu năng thực tế của Backend. Kết quả dưới đây là mốc baseline; pha 2 cần chạy lại cùng cấu hình và kịch bản để so sánh.
 
