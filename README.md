@@ -168,7 +168,7 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 |---|---|
 | Máy | Kaggle Notebook CPU: 4 vCPU, 31 GB RAM |
 | Phần mềm | Java 21, PostgreSQL 16, Locust (Python 3.13) |
-| Mã nguồn được đo | commit `ca41f27` (trước khi merge PR #14) |
+| Mã nguồn được đo | commit cuối cùng|
 | Dữ liệu ban đầu | Pre-seed sẵn 100 tài khoản cố định vào CSDL trước khi đo |
 | Kịch bản | Mỗi Virtual User đăng nhập 1 lần duy nhất lúc khởi tạo (`on_start`), sau đó chạy lặp liên tục chuỗi 5 bước nghiệp vụ (Tạo sơ đồ → Sửa & Snapshot → Khôi phục → Tạo link chia sẻ → Truy cập link chia sẻ) cho đến hết thời gian đo. |
 
@@ -187,13 +187,13 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
-| POST /api/v1/auth/login *(on_start)* | 0.06 | 320 | 320 | 0.0% |
-| POST /api/v1/diagrams | 54.98 | 6 | 8 | 0.0% |
-| PUT /api/v1/diagrams/[id] | 54.97 | 7 | 9 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions | 54.97 | 7 | 9 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 54.95 | 8 | 10 | 0.0% |
-| POST /api/v1/diagrams/[id]/shares | 54.93 | 7 | 9 | 0.0% |
-| GET /api/v1/shares/[token] | 54.93 | 5 | 6 | 0.0% |
+| POST /api/v1/auth/login *(on_start)* | 0.06 | 470 | 470 | 0.0% |
+| POST /api/v1/diagrams | 47.70 | 13 | 15 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 47.70 | 14 | 17 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 47.70 | 14 | 16 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 47.78 | 15 | 18 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 47.68 | 14 | 17 | 0.0% |
+| GET /api/v1/shares/[token] | 47.66 | 8 | 9 | 0.0% |
 
 ---
 
@@ -202,13 +202,13 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
-| POST /api/v1/auth/login *(on_start)* | 0.28 | 490 | 500 | 0.0% |
-| POST /api/v1/diagrams | 122.78 | 46 | 56 | 0.0% |
-| PUT /api/v1/diagrams/[id] | 122.72 | 47 | 57 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions | 122.70 | 40 | 50 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 122.64 | 46 | 58 | 0.0% |
-| POST /api/v1/diagrams/[id]/shares | 122.58 | 46 | 58 | 0.0% |
-| GET /api/v1/shares/[token] | 122.53 | 44 | 53 | 0.0% |
+| POST /api/v1/auth/login *(on_start)* | 0.28 | 680 | 700 | 0.0% |
+| POST /api/v1/diagrams | 97.34 | 63 | 79 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 97.28 | 64 | 82 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 97.25 | 56 | 72 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 97.20 | 64 | 82 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 97.14 | 64 | 80 | 0.0% |
+| GET /api/v1/shares/[token] | 97.11 | 61 | 72 | 0.0% |
 
 ---
 
@@ -217,13 +217,13 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
-| POST /api/v1/auth/login *(on_start)* | 0.56 | 590 | 660 | 0.0% |
-| POST /api/v1/diagrams | 124.68 | 110 | 130 | 0.0% |
-| PUT /api/v1/diagrams/[id] | 124.59 | 110 | 130 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions | 124.54 | 100 | 120 | 0.0% |
-| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 124.48 | 110 | 130 | 0.0% |
-| POST /api/v1/diagrams/[id]/shares | 124.38 | 110 | 130 | 0.0% |
-| GET /api/v1/shares/[token] | 124.26 | 110 | 120 | 0.0% |
+| POST /api/v1/auth/login *(on_start)* | 0.56 | 810 | 920 | 0.0% |
+| POST /api/v1/diagrams | 99.85 | 140 | 170 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 99.69 | 150 | 170 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 99.60 | 130 | 150 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 99.50 | 150 | 170 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 99.44 | 140 | 160 | 0.0% |
+| GET /api/v1/shares/[token] | 99.37 | 140 | 160 | 0.0% |
 
 ---
 
