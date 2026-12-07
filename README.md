@@ -228,7 +228,7 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 ---
 
 ### Nhận xét & Đánh giá hiệu năng Baseline
-1. **Thông lượng tối đa (Maximum Throughput):** Sau khi giải phóng được điểm nghẽn BCrypt login lặp lại, thông lượng hệ thống đạt mốc ngưỡng giới hạn ~747 - 750 RPS trên cấu hình 4 vCPU của Kaggle.
+1. **Thông lượng tối đa (Maximum Throughput):** Sau khi giải phóng được điểm nghẽn BCrypt login lặp lại, thông lượng hệ thống đạt mốc ngưỡng giới hạn ~600 RPS trên cấu hình 4 vCPU của Kaggle.
 2. **Độ trễ:** 
    * Ở mức 10 users: Độ trễ phản hồi thấp, p95 chỉ từ 14ms – 18ms.
    * Ở mức 50 users: Độ trễ giữ ổn định ở mốc 60ms – 80ms.
