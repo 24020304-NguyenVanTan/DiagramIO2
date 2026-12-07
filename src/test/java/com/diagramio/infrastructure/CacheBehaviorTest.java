@@ -31,15 +31,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@SpringJUnitConfig(classes = {CacheConfig.class, CacheBehaviorTest.TestBeans.class})
+@SpringJUnitConfig(classes = {CacheBehaviorTest.TestBeans.class})
 class CacheBehaviorTest {
 
     @Configuration
+    @EnableCaching
     static class TestBeans {
+        @Bean
+        CacheManager cacheManager() {
+            return new ConcurrentMapCacheManager(CacheConfig.SHARE_BY_TOKEN, CacheConfig.DIAGRAM_BY_ID);
+        }
         @Bean
         DiagramJpaRepository diagramJpaRepository() {
             return mock(DiagramJpaRepository.class);

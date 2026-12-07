@@ -4,6 +4,7 @@ import com.diagramio.domain.exception.InvalidInputException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
@@ -17,7 +18,7 @@ import java.util.Objects;
  * </ul>
  * Snapshot phiên bản và sơ đồ cùng dùng kiểu này nên không thể chứa dữ liệu sai cấu trúc.
  */
-public final class DiagramData {
+public final class DiagramData implements Serializable {
 
     public static final int MAX_BYTES = 2 * 1024 * 1024;
     public static final DiagramData EMPTY = new DiagramData("{\"nodes\": [], \"edges\": []}");

@@ -1,10 +1,11 @@
 package com.diagramio.domain.diagram;
 
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
 
 /** Pure domain model for a diagram. */
-public class Diagram {
+public class Diagram implements Serializable {
 
     private UUID id;
     private String title;

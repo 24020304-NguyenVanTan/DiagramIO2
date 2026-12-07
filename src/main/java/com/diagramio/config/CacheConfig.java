@@ -1,15 +1,16 @@
 package com.diagramio.config;
 
-import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
-import org.springframework.cache.CacheManager;
+import java.util.Set;
 import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.cache.RedisCacheConfiguration;
+import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 /**
- * Cấu hình Caffeine in-memory cache cho dữ liệu đọc nhiều:
+ * Cấu hình Redis cache dùng chung giữa nhiều instance app:
  * - {@code shareByToken}: kết quả tra X-Share-Token và GET /shares/{token}.
  * - {@code diagramById}: chi tiết sơ đồ theo id (chỉ dùng ngoài transaction).
  */
@@ -21,11 +22,13 @@ public class CacheConfig {
     public static final String DIAGRAM_BY_ID = "diagramById";
 
     @Bean
-    public CacheManager cacheManager() {
-        CaffeineCacheManager manager = new CaffeineCacheManager(SHARE_BY_TOKEN, DIAGRAM_BY_ID);
-        manager.setCaffeine(Caffeine.newBuilder()
-                .maximumSize(10_000)
-                .expireAfterWrite(Duration.ofMinutes(10)));
-        return manager;
+    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(Duration.ofMinutes(10))
+                .disableCachingNullValues();
+        return RedisCacheManager.builder(connectionFactory)
+                .cacheDefaults(config)
+                .initialCacheNames(Set.of(SHARE_BY_TOKEN, DIAGRAM_BY_ID))
+                .build();
     }
 }

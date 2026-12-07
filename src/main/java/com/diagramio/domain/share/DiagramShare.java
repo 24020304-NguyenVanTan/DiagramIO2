@@ -1,6 +1,7 @@
 package com.diagramio.domain.share;
 
 import com.diagramio.domain.access.ShareRole;
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -9,7 +10,7 @@ import java.util.UUID;
  * Model nghiệp vụ cho liên kết chia sẻ sơ đồ.
  * Thuần Java (Plain Java), không phụ thuộc bất kỳ framework nào.
  */
-public class DiagramShare {
+public class DiagramShare implements Serializable {
 
     private final UUID id;
     private final UUID diagramId;
