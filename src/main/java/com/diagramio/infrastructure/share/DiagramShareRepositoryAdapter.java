@@ -3,8 +3,6 @@ package com.diagramio.infrastructure.share;
 import com.diagramio.domain.access.ShareRole;
 import com.diagramio.domain.share.DiagramShare;
 import com.diagramio.domain.share.DiagramShareRepository;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -37,13 +35,11 @@ public class DiagramShareRepositoryAdapter implements DiagramShareRepository {
     }
 
     @Override
-    @Cacheable(cacheNames = "shareByToken", key = "#shareToken", unless = "#result == null")
     public Optional<DiagramShare> findByShareToken(String shareToken) {
         return jpaRepository.findByShareToken(shareToken).map(mapper::toDomain);
     }
 
     @Override
-    @CacheEvict(cacheNames = "shareByToken", key = "#share.shareToken")
     public DiagramShare save(DiagramShare share) {
         DiagramShareEntity entity = mapper.toEntity(share);
         DiagramShareEntity saved = jpaRepository.save(entity);
@@ -51,13 +47,11 @@ public class DiagramShareRepositoryAdapter implements DiagramShareRepository {
     }
 
     @Override
-    @CacheEvict(cacheNames = "shareByToken", allEntries = true)
     public boolean updateRole(UUID shareId, UUID diagramId, ShareRole role) {
         return jpaRepository.updateRole(shareId, diagramId, role.value()) == 1;
     }
 
     @Override
-    @CacheEvict(cacheNames = "shareByToken", allEntries = true)
     public void deleteById(UUID id) {
         jpaRepository.deleteById(id);
     }

@@ -6,21 +6,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/diagram_app
     username: root
     password: secretpassword
-    #test: Pool size: số connection đến db của app
-    hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Schema do Flyway quản lý, Hibernate chỉ kiểm tra
   flyway:
     enabled: true
-  data:
-    redis:
-      host: ${SPRING_DATA_REDIS_HOST:localhost}
-      port: ${SPRING_DATA_REDIS_PORT:6379}
-  #test: java virtual thread
   threads:
     virtual:
       enabled: true
@@ -28,11 +19,6 @@ spring:
 server:
   # Sau proxy/load balancer: dùng X-Forwarded-Host/Proto để ghép đúng địa chỉ bên ngoài (vd. shareUrl)
   forward-headers-strategy: framework
-  #test: nén json
-  compression:
-    enabled: true
-    mime-types: application/json
-    min-response-size: 1024
 
 springdoc:
   # Sắp xếp khóa cố định để docs/openapi.yaml xuất lại không bị đổi thứ tự
@@ -44,4 +30,3 @@ jwt:
   secret: ${JWT_SECRET:dev-only-secret-please-change-it-32chars}
   access-token-minutes: 15
   refresh-token-days: 7
-

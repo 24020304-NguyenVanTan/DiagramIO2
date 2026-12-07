@@ -1,11 +1,10 @@
 package com.diagramio.domain.diagram;
 
-import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
 
 /** Pure domain model for a diagram. */
-public class Diagram implements Serializable {
+public class Diagram {
 
     private UUID id;
     private String title;
@@ -33,10 +32,6 @@ public class Diagram implements Serializable {
         this.updatedBy = updatedBy;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
-    }
-
-    public Diagram copy() {
-        return new Diagram(id, title, diagramType, data, version, isPublic, ownerId, updatedBy, createdAt, updatedAt);
     }
 
     public boolean isOwner(UUID userId) {
