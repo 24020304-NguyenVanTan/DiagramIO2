@@ -1,4 +1,4 @@
-# DiagramIO
+# DiagramIO pha 1
 
 DiagramIO là backend REST API (JSON) cho một web vẽ sơ đồ UML và ERD trực tuyến: quản lý tài khoản, lưu trữ sơ đồ, lịch sử phiên bản và chia sẻ sơ đồ qua link. Đây là bài tập lớn môn Kiến trúc phần mềm, pha 1. Bản này là baseline, ưu tiên chạy đúng và đơn giản; hiệu năng được đo trên Kaggle CPU để làm mốc so sánh cho pha 2.
 
@@ -160,7 +160,7 @@ Một số việc thường làm khác:
 
 ## 6. Kiểm thử tải trên Kaggle
 
-Link notebook: https://www.kaggle.com/code/ngvntan/diagramio
+Link notebook: [https://www.kaggle.com/code/minhwayne/diagramio]
 
 Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQL 16 và công cụ Locust (headless) được khởi chạy trực tiếp trên cùng một Kaggle Notebook (`localhost:8080`). Việc kiểm thử trên `localhost` giúp loại bỏ hoàn toàn độ trễ đường truyền Internet và đo lường chính xác hiệu năng thực tế của Backend. Kết quả dưới đây là mốc baseline; pha 2 cần chạy lại cùng cấu hình và kịch bản để so sánh.
 
@@ -254,3 +254,11 @@ Baseline cố ý chưa tối ưu. Các hướng dưới đây đều đo đượ
 
 - [docs/openapi.yaml](docs/openapi.yaml): đặc tả API dạng OpenAPI 3.1. Xem trực quan bằng cách mở file trong [Swagger Editor](https://editor.swagger.io) (File, Import file) hoặc extension OpenAPI của VS Code.
 - [docs/luong-nghiep-vu.md](docs/luong-nghiep-vu.md): flowchart các luồng xác thực, phân quyền, cập nhật sơ đồ, phiên bản và chia sẻ.
+# DiagramIO pha 2
+## 1. Cải tiến kiến trúc
+- Sử dụng java vThread để tăng hiệu năng truy vấn
+- Bỏ cột 'data' ra khỏi truy vấn danh sách
+- Scale trên docker tùy ý và trong môi trường Kaggle 2 instance cùng ngnix load balancer(4 vCPU là bottleneck, chưa kể phải chạy cùng ngnix và PostgreSQL)
+- Theo như gợi ý hướng cải tiến của nhóm pha 1 đã thử nghiệm nhưng kịch bản kiểm thử nặng về ghi, thêm index làm giảm 1% RPS, Caffeine giảm RPS ~2% và làm mất tính đúng đắn khi scale app, Redis làm giảm 15% RPS và đặc biệt khi scale 2 instances làm mất 25% RPS do CPU bottleneck. Quyết định không cài đặt
+## 6. Kiểm thử tải trên Kaggle
+Link notebook: [https://www.kaggle.com/code/ngvntan/diagramio2]
