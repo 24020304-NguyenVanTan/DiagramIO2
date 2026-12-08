@@ -1,0 +1,14 @@
+services:
+  app:
+    environment:
+      SPRING_PROFILES_INCLUDE: monitoring
+      MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - diagramio
