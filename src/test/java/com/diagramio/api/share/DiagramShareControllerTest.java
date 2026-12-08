@@ -131,7 +131,7 @@ class DiagramShareControllerTest {
     @DisplayName("POST /api/v1/diagrams/{id}/shares tạo link chia sẻ trả về 201 Created")
     void createShare_Success() throws Exception {
         DiagramShare created = new DiagramShare(shareId, diagramId, "token_new", ShareRole.EDIT, Instant.now());
-        when(shareService.createShare(diagramId, ShareRole.EDIT, OWNER)).thenReturn(created);
+        when(shareService.createShare(diagramId, ShareRole.EDIT, null, OWNER)).thenReturn(created);
 
         mockMvc.perform(post("/api/v1/diagrams/" + diagramId + "/shares")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -150,7 +150,7 @@ class DiagramShareControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"admin\"}"))
                 .andExpect(status().isBadRequest());
-        verify(shareService, never()).createShare(any(), any(), any());
+        verify(shareService, never()).createShare(any(), any(), any(), any());
     }
 
     @Test
