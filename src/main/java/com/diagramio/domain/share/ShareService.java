@@ -4,11 +4,13 @@ import com.diagramio.domain.access.Caller;
 import com.diagramio.domain.access.DiagramAccess;
 import com.diagramio.domain.access.Permission;
 import com.diagramio.domain.access.ShareRole;
+import com.diagramio.domain.exception.InvalidInputException;
 import com.diagramio.domain.exception.NotFoundException;
 import com.diagramio.domain.diagram.Diagram;
 import com.diagramio.domain.diagram.DiagramRepository;
 
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
@@ -26,12 +28,18 @@ public class ShareService {
     private final DiagramShareRepository shareRepository;
     private final DiagramRepository diagramRepository;
     private final DiagramAccess access;
+    private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public ShareService(DiagramShareRepository shareRepository, DiagramRepository diagramRepository) {
+        this(shareRepository, diagramRepository, Clock.systemUTC());
+    }
+
+    public ShareService(DiagramShareRepository shareRepository, DiagramRepository diagramRepository, Clock clock) {
         this.shareRepository = Objects.requireNonNull(shareRepository, "shareRepository must not be null");
         this.diagramRepository = Objects.requireNonNull(diagramRepository, "diagramRepository must not be null");
         this.access = new DiagramAccess(diagramRepository);
+        this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
     /**
@@ -43,17 +51,30 @@ public class ShareService {
     }
 
     /**
-     * Tạo liên kết chia sẻ mới (role: view hoặc edit). Chỉ chủ sở hữu mới có quyền tạo.
+     * Tạo liên kết chia sẻ mới (role: view hoặc edit) không giới hạn thời gian.
      */
     public DiagramShare createShare(UUID diagramId, ShareRole role, Caller caller) {
+        return createShare(diagramId, role, null, caller);
+    }
+
+    /**
+     * Tạo liên kết chia sẻ mới (role: view hoặc edit), có thể kèm thời điểm hết hạn {@code expiresAt}.
+     * Nếu có {@code expiresAt} thì phải nằm trong tương lai, nếu không trả 400.
+     */
+    public DiagramShare createShare(UUID diagramId, ShareRole role, Instant expiresAt, Caller caller) {
         Diagram diagram = access.require(diagramId, caller, Permission.MANAGE);
+        Instant now = clock.instant();
+        if (expiresAt != null && !expiresAt.isAfter(now)) {
+            throw new InvalidInputException("expiresAt must be in the future");
+        }
 
         DiagramShare share = new DiagramShare(
                 UUID.randomUUID(),
                 diagram.getId(),
                 generateUniqueToken(),
                 role,
-                Instant.now()
+                now,
+                expiresAt
         );
 
         return shareRepository.save(share);
@@ -92,7 +113,8 @@ public class ShareService {
         }
 
         DiagramShare share = shareRepository.findByShareToken(token.trim())
-                .orElseThrow(() -> new NotFoundException("Share token does not exist or has been revoked"));
+                .filter(s -> !s.isExpired(clock.instant()))
+                .orElseThrow(() -> new NotFoundException("Share token does not exist, has expired, or has been revoked"));
 
         Diagram diagram = diagramRepository.findById(share.getDiagramId())
                 .orElseThrow(() -> new NotFoundException("Shared diagram no longer exists"));
@@ -119,6 +141,7 @@ public class ShareService {
             return Optional.empty();
         }
         return shareRepository.findByShareToken(token.trim())
+                .filter(share -> !share.isExpired(clock.instant()))
                 .map(share -> Caller.shareToken(share.getDiagramId(), share.getRole()));
     }
 

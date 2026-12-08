@@ -77,8 +77,8 @@ public class DiagramShareController {
             @RequestBody CreateShareRequest request,
             @CurrentUser UUID userId) {
 
-        DiagramShare created = shareService.createShare(diagramId, ShareRole.from(request.role()),
-                Caller.user(userId));
+        DiagramShare created = shareService.createShare(
+                diagramId, ShareRole.from(request.role()), request.expiresAt(), Caller.user(userId));
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
