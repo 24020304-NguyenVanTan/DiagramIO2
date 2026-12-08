@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Test;
 class HealthE2eTest extends E2eTestBase {
 
     @Test
+    void defaultProfileDoesNotExposePrometheus() {
+        Actor user = registerAndLogin();
+        assertStatus(get("/actuator/prometheus").bearer(user.accessToken()).send(), 404);
+    }
+
+    @Test
     void healthAnonymousReturns200WithStringMap() {
         Res r = get(API + "/health").send();
         assertStatus(r, 200);
