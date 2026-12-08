@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiagramIO — Demo Cộng Tác Thời Gian Thực (Yjs + WebSocket)</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #e2e8f0; padding: 20px; }
+    h1 { margin: 0 0 12px; font-size: 20px; color: #38bdf8; }
+    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94a3b8; flex: 1; min-width: 180px; }
+    input, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 13px; }
+    button { background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #dc2626; border-color: #dc2626; }
+    button.secondary { background: #334155; border-color: #475569; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    #board {
+      position: relative; height: 380px; background: #0b1220;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+      background-size: 20px 20px; border-radius: 8px; border: 1px solid #334155; overflow: hidden;
+    }
+    .node {
+      position: absolute; min-width: 130px; padding: 8px 10px; border-radius: 8px;
+      background: #1d4ed8; border: 2px solid #60a5fa; color: #fff; cursor: grab; user-select: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .node:active { cursor: grabbing; }
+    .node-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+    .node-meta { font-size: 11px; color: #bfdbfe; margin-top: 4px; }
+    .node button { padding: 2px 6px; font-size: 11px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; margin: 3px 4px 3px 0; background: #334155; }
+    .pill.OWNER { background: #7c3aed; }
+    .pill.EDITOR { background: #059669; }
+    .pill.VIEWER { background: #475569; }
+    #log { height: 220px; overflow-y: auto; font-family: Consolas, monospace; font-size: 12px; background: #0b1220; padding: 10px; border-radius: 6px; border: 1px solid #334155; }
+    .log-err { color: #f87171; }
+    .log-ok { color: #4ade80; }
+    .log-info { color: #93c5fd; }
+    .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>DiagramIO — Demo Cộng Tác Thời Gian Thực (Yjs CRDT + WebSocket)</h1>
+
+  <div class="panel">
+    <div class="row">
+      <label>Server WebSocket URL
+        <input id="wsBase" value="ws://localhost:8080" />
+      </label>
+      <label>Diagram ID (UUID)
+        <input id="diagramId" placeholder="Dán ID sơ đồ từ Swagger" />
+      </label>
+      <label>JWT Token (Owner / User)
+        <input id="jwtToken" placeholder="Tùy chọn nếu dùng Share Token" />
+      </label>
+      <label>Share Token (Link view/edit)
+        <input id="shareToken" placeholder="Tùy chọn nếu dùng JWT" />
+      </label>
+      <button id="btnConnect">Kết nối</button>
+      <button id="btnDisconnect" class="secondary" disabled>Ngắt</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="status-bar">
+        <div id="selfInfo">Trạng thái: <strong>Chưa kết nối</strong></div>
+        <div class="row" style="gap:6px;">
+          <input id="newNodeLabel" placeholder="Tên node (vd: User)" style="width:160px;" />
+          <button id="btnAddNode" disabled>+ Thêm Node</button>
+        </div>
+      </div>
+      <div id="board"></div>
+      <div style="font-size:12px; color:#94a3b8; margin-top:8px;">
+        Mẹo: Kéo thả node để di chuyển, double-click vào tên node để đổi tên. Mở 2 tab cùng nối vào 1 sơ đồ để thấy Yjs tự gộp thay đổi theo thời gian thực.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="font-weight:700; margin-bottom:6px;">Người đang trong phòng</div>
+      <div id="participants" style="min-height:36px; margin-bottom:12px;">—</div>
+
+      <div style="font-weight:700; margin-bottom:6px;">Nhật ký WebSocket / CRDT</div>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as Y from "https://esm.sh/yjs@13.6.24";
+
+    const FRAME_CRDT_UPDATE = 0x00;
+    const FRAME_AWARENESS = 0x01;
+
+    const $ = id => document.getElementById(id);
+    let ws = null;
+    let doc = null;
+    let yNodes = null;
+    let participants = new Map();
+    let selfIdentity = null;
+
+    // Tự điền từ query string nếu mở link có sẵn (?ws=...&diagramId=...&token=...&shareToken=...)
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("ws")) $("wsBase").value = qs.get("ws");
+    if (qs.get("diagramId")) $("diagramId").value = qs.get("diagramId");
+    if (qs.get("token")) $("jwtToken").value = qs.get("token");
+    if (qs.get("shareToken")) $("shareToken").value = qs.get("shareToken");
+
+    function appendLog(text, cls = "log-info") {
+      const div = document.createElement("div");
+      div.className = cls;
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      $("log").appendChild(div);
+      $("log").scrollTop = $("log").scrollHeight;
+    }
+
+    function renderParticipants() {
+      const el = $("participants");
+      if (participants.size === 0) {
+        el.textContent = "—";
+        return;
+      }
+      el.innerHTML = "";
+      for (const p of participants.values()) {
+        const span = document.createElement("span");
+        span.className = `pill ${p.role}`;
+        const isMe = selfIdentity && p.clientId === selfIdentity.clientId ? " (Bạn)" : "";
+        span.textContent = `${p.displayName} [${p.role}]${isMe}`;
+        el.appendChild(span);
+      }
+    }
+
+    function renderBoard() {
+      const board = $("board");
+      board.innerHTML = "";
+      if (!yNodes) return;
+
+      yNodes.forEach((raw, nodeId) => {
+        const node = raw;
+        const el = document.createElement("div");
+        el.className = "node";
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+
+        const header = document.createElement("div");
+        header.className = "node-header";
+
+        const title = document.createElement("span");
+        title.textContent = node.label;
+        title.title = "Double-click để đổi tên";
+        title.ondblclick = (ev) => {
+          ev.stopPropagation();
+          const next = prompt("Đổi tên node:", node.label);
+          if (next && next.trim()) {
+            yNodes.set(nodeId, { ...node, label: next.trim(), updatedBy: selfIdentity?.displayName || "?" });
+          }
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger";
+        delBtn.textContent = "×";
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          yNodes.delete(nodeId);
+        };
+
+        header.append(title, delBtn);
+
+        const meta = document.createElement("div");
+        meta.className = "node-meta";
+        meta.textContent = `(${Math.round(node.x)}, ${Math.round(node.y)}) • bởi ${node.updatedBy || "?"}`;
+
+        el.append(header, meta);
+
+        // Kéo thả node
+        el.onmousedown = (downEv) => {
+          if (downEv.target === delBtn) return;
+          const startX = downEv.clientX;
+          const startY = downEv.clientY;
+          const origX = node.x;
+          const origY = node.y;
+
+          const onMove = (moveEv) => {
+            const nx = Math.max(0, Math.min(board.clientWidth - 140, origX + (moveEv.clientX - startX)));
+            const ny = Math.max(0, Math.min(board.clientHeight - 60, origY + (moveEv.clientY - startY)));
+            el.style.left = `${nx}px`;
+            el.style.top = `${ny}px`;
+          };
+
+          const onUp = (upEv) => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            const nx = Math.max(0, Math.min(board.clientWidth - 140, origX + (upEv.clientX - startX)));
+            const ny = Math.max(0, Math.min(board.clientHeight - 60, origY + (upEv.clientY - startY)));
+            if (nx !== origX || ny !== origY) {
+              yNodes.set(nodeId, { ...node, x: Math.round(nx), y: Math.round(ny), updatedBy: selfIdentity?.displayName || "?" });
+            }
+          };
+
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+        };
+
+        board.appendChild(el);
+      });
+    }
+
+    function sendCrdtUpdate(updateBytes) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      const frame = new Uint8Array(1 + updateBytes.length);
+      frame[0] = FRAME_CRDT_UPDATE;
+      frame.set(updateBytes, 1);
+      ws.send(frame);
+      appendLog(`Gửi CRDT update (${updateBytes.length} bytes)`, "log-info");
+    }
+
+    function connect() {
+      const base = $("wsBase").value.trim().replace(/\/$/, "");
+      const diagramId = $("diagramId").value.trim();
+      const jwt = $("jwtToken").value.trim();
+      const share = $("shareToken").value.trim();
+
+      if (!diagramId) {
+        alert("Vui lòng nhập Diagram ID!");
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (jwt) params.set("token", jwt);
+      if (share) params.set("shareToken", share);
+      const url = `${base}/api/v1/ws/diagrams/${diagramId}${params.toString() ? "?" + params : ""}`;
+
+      doc = new Y.Doc();
+      yNodes = doc.getMap("nodes");
+      yNodes.observe(() => renderBoard());
+      doc.on("update", (update, origin) => {
+        if (origin !== "remote") {
+          sendCrdtUpdate(update);
+        }
+      });
+
+      participants.clear();
+      renderParticipants();
+      renderBoard();
+
+      appendLog(`Đang kết nối tới ${base}/api/v1/ws/diagrams/${diagramId}...`);
+      ws = new WebSocket(url);
+      ws.binaryType = "arraybuffer";
+
+      ws.onopen = () => {
+        appendLog("Đã mở kết nối WebSocket!", "log-ok");
+        $("btnConnect").disabled = true;
+        $("btnDisconnect").disabled = false;
+        $("btnAddNode").disabled = false;
+      };
+
+      ws.onmessage = (event) => {
+        if (event.data instanceof ArrayBuffer) {
+          const bytes = new Uint8Array(event.data);
+          if (bytes.length < 2) return;
+          const frameType = bytes[0];
+          const payload = bytes.slice(1);
+          if (frameType === FRAME_CRDT_UPDATE) {
+            Y.applyUpdate(doc, payload, "remote");
+            appendLog(`Nhận & gộp CRDT update (${payload.length} bytes)`, "log-ok");
+          } else if (frameType === FRAME_AWARENESS) {
+            appendLog(`Nhận awareness (${payload.length} bytes)`, "log-info");
+          }
+          return;
+        }
+
+        const msg = JSON.parse(event.data);
+        if (msg.type === "WELCOME") {
+          selfIdentity = msg.self;
+          $("selfInfo").innerHTML = `Đã kết nối: <strong>${msg.self.displayName}</strong> <span class="pill ${msg.self.role}">${msg.self.role}</span>`;
+          participants.clear();
+          for (const p of msg.participants) participants.set(p.clientId, p);
+          renderParticipants();
+          appendLog(`WELCOME: bạn là ${msg.self.displayName} (${msg.self.role})`, "log-ok");
+        } else if (msg.type === "PARTICIPANT_JOINED") {
+          participants.set(msg.participant.clientId, msg.participant);
+          renderParticipants();
+          appendLog(`${msg.participant.displayName} [${msg.participant.role}] vừa vào phòng`, "log-info");
+        } else if (msg.type === "PARTICIPANT_LEFT") {
+          participants.delete(msg.participant.clientId);
+          renderParticipants();
+          appendLog(`${msg.participant.displayName} đã rời phòng`, "log-info");
+        } else if (msg.type === "ERROR") {
+          appendLog(`LỖI ${msg.status}: ${msg.message}`, "log-err");
+        }
+      };
+
+      ws.onclose = (ev) => {
+        appendLog(`Ngắt kết nối (code=${ev.code})`, "log-err");
+        $("selfInfo").innerHTML = `Trạng thái: <strong>Đã ngắt kết nối</strong>`;
+        $("btnConnect").disabled = false;
+        $("btnDisconnect").disabled = true;
+        $("btnAddNode").disabled = true;
+        participants.clear();
+        renderParticipants();
+      };
+
+      ws.onerror = () => {
+        appendLog("Kết nối bị từ chối (kiểm tra app đang chạy, Diagram ID và quyền truy cập)", "log-err");
+      };
+    }
+
+    $("btnConnect").onclick = connect;
+    $("btnDisconnect").onclick = () => ws && ws.close();
+
+    $("btnAddNode").onclick = () => {
+      if (!yNodes) return;
+      const label = $("newNodeLabel").value.trim() || `Node ${yNodes.size + 1}`;
+      $("newNodeLabel").value = "";
+      const id = crypto.randomUUID().slice(0, 8);
+      yNodes.set(id, {
+        label,
+        x: 20 + Math.floor(Math.random() * 280),
+        y: 20 + Math.floor(Math.random() * 220),
+        updatedBy: selfIdentity?.displayName || "?"
+      });
+    };
+  </script>
+</body>
+</html>
+
