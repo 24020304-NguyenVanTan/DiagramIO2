@@ -15,6 +15,16 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
+
+collaboration:
+  # in-memory (mặc định khi chạy 1 bản app) hoặc redis (đồng bộ nhiều bản app qua Redis Pub/Sub)
+  broker: ${COLLABORATION_BROKER:in-memory}
 
 server:
   # Sau proxy/load balancer: dùng X-Forwarded-Host/Proto để ghép đúng địa chỉ bên ngoài (vd. shareUrl)
