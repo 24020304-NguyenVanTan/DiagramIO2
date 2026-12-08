@@ -14,7 +14,7 @@ public interface DiagramSummaryView {
 
     Integer getVersion();
 
-    boolean isPublic();
+    boolean getIsPublic();
 
     UUID getOwnerId();
 
