@@ -97,7 +97,7 @@ public class DiagramRepositoryAdapter implements DiagramRepository {
                 DiagramType.from(view.getDiagramType()),
                 DiagramData.EMPTY,
                 view.getVersion(),
-                view.isPublic(),
+                view.getIsPublic(),
                 view.getOwnerId(),
                 view.getUpdatedBy(),
                 view.getCreatedAt(),
