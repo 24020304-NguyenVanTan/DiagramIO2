@@ -1,6 +1,6 @@
 # Hướng dẫn triển khai đo lường cho DiagramIO – Phase 2
 
-**Trạng thái:** Đã đo baseline ở bước 1 và kiểm tra ứng dụng xuất số liệu ở bước 2. Bước 3–5 là kế hoạch kết nối Prometheus và chạy lại tải. [Kết quả và CSV của ba mức tải](do-luong/baseline-compose/README.md)
+**Trạng thái:** Đã đo baseline, bật xuất số liệu và xác nhận Prometheus thu thập từ một rồi hai bản backend (bước 1–3). Bước 4–5 kiểm tra các chỉ số bằng lưu lượng nghiệp vụ và chạy lại tải. [Kết quả và CSV của ba mức tải](do-luong/baseline-compose/README.md)
 
 Ở mức 50 người dùng, README ghi nhận p95 tổng là 46 ms. Khi tăng lên 100 người dùng, p95 lên 110 ms dù cả hai lượt đều ghi nhận 0% lỗi. Muốn giải thích hiện tượng này, nhóm cần biết API nào chậm lên và tại thời điểm đó có yêu cầu nào đang chờ kết nối PostgreSQL. Đây là mục tiêu của hạng mục **Đo lường** ở mục 7. [Kịch bản và kết quả ban đầu](../README.md#6-kiểm-thử-tải-trên-kaggle)
 
@@ -24,39 +24,31 @@ Bật profile khi chạy ứng dụng với PostgreSQL của dự án trên máy
 
 Profile mặc định tắt các endpoint Actuator. Profile `monitoring` mở riêng endpoint đọc số liệu tại `127.0.0.1:9091`. Health check nghiệp vụ vẫn dùng cổng API tại `/api/v1/health`. [Cấu hình mặc định](../src/main/resources/application.yml) · [Profile monitoring](../src/main/resources/application-monitoring.yml)
 
-**Kiểm tra trên máy phát triển.** Trong một cửa sổ PowerShell khác, dùng access token còn hạn từ API đăng nhập trong biến `$accessToken`. Gọi health trước để phát sinh dữ liệu HTTP, rồi đọc số liệu qua cổng quản trị với JWT theo cấu hình bảo mật hiện hành.
+**Kiểm tra trên máy phát triển.** Khi chạy Java trực tiếp với profile `monitoring`, gọi health để tạo một mẫu HTTP rồi đọc các chỉ số ở cổng quản trị trên loopback.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
-$headers = @{ Authorization = "Bearer $accessToken"; Accept = "text/plain" }
-$metrics = Invoke-RestMethod http://127.0.0.1:9091/actuator/prometheus -Headers $headers
+$metrics = Invoke-RestMethod http://127.0.0.1:9091/actuator/prometheus -Headers @{ Accept = "text/plain" }
 $metrics -split "\n" | Select-String '^(http_server_requests_seconds_(bucket|count)|hikaricp_connections_(active|max|pending))\{'
 ```
 
-Kiểm thử tích hợp dùng PostgreSQL Testcontainers đã xác nhận endpoint quản trị trả số liệu HTTP và HikariCP khi có JWT, trả 401 khi gọi ẩn danh và không xuất hiện trên cổng API. [Kiểm thử monitoring](../src/test/java/com/diagramio/e2e/MonitoringE2eTest.java)
-
 ## Bước 3. Nối Prometheus với từng bản backend
 
-1. Trong Spring Security, cho phép Prometheus đọc đúng endpoint `GET /actuator/prometheus` trên cổng quản trị. Các API nghiệp vụ tiếp tục dùng quy tắc xác thực hiện tại. Kiểm tra cả đường vào qua Nginx vì đây là cổng mà người dùng thực sự truy cập. [SecurityConfig](../src/main/java/com/diagramio/config/SecurityConfig.java) · [Nginx](../nginx/nginx.conf)
-2. Trong Compose, thêm dịch vụ Prometheus vào mạng `diagramio`, gắn tệp cấu hình bên dưới vào `/etc/prometheus/prometheus.yml` với quyền chỉ đọc và ánh xạ giao diện ra `127.0.0.1:9090:9090`. Có thể dùng Compose profile `monitoring` để bật dịch vụ cho lượt đo. Đồng thời bật **Spring** profile `monitoring` trên dịch vụ `app`; lựa chọn profile của Compose chỉ quyết định những container nào được chạy.
-3. Trong container `app`, đặt `MANAGEMENT_SERVER_ADDRESS=0.0.0.0` để Prometheus kết nối được từ mạng Docker. Giữ cổng 9091 bên trong mạng này. Nếu chạy cả Java và Prometheus trực tiếp trên Kaggle, giữ địa chỉ loopback ở bước 2 và dùng target tĩnh `127.0.0.1:9091`.
+Chạy các lệnh sau từ thư mục gốc của repo. Tệp Compose bổ sung bật Spring profile `monitoring` trên backend và khởi động Prometheus trên cùng mạng Docker. Lệnh Compose mặc định ở README vẫn dùng cấu hình dành cho chạy API thông thường. [Compose bổ sung](../docker-compose.monitoring.yml)
 
-Ví dụ tệp `monitoring/prometheus.yml` cho Compose:
-
-```yaml
-global:
-  scrape_interval: 5s
-scrape_configs:
-  - job_name: diagramio
-    metrics_path: /actuator/prometheus
-    dns_sd_configs:
-      - names: [app]
-        type: A
-        port: 9091
-        refresh_interval: 5s
+```powershell
+$compose = @('-f', 'docker-compose.yml', '-f', 'docker-compose.monitoring.yml')
+docker compose @compose up -d --build
 ```
 
-**Kiểm tra:** Sau khi triển khai, chạy `docker compose --profile monitoring up -d --build`. Trong Prometheus, truy vấn `up{job="diagramio"}` phải trả về giá trị 1 cho từng bản backend. Khi chạy hai bản bằng `--scale app=2`, phải thấy hai nhãn `instance` riêng. Qua cổng Nginx, `/api/v1/health` vẫn hoạt động và `/actuator/prometheus` không trả nội dung metrics. [Compose hiện tại](../docker-compose.yml)
+Prometheus hỏi DNS của Docker để lấy các địa chỉ IP của service `app` mỗi 5 giây, rồi đọc `GET /actuator/prometheus` trên cổng 9091 của từng IP mỗi 5 giây. Cổng này chỉ nằm trong mạng Compose. Các container trên mạng có thể đọc số liệu mà không cần JWT. Nginx tiếp tục chuyển yêu cầu nghiệp vụ đến cổng 8080. Giao diện Prometheus được gắn với loopback của máy chạy Docker, mặc định ở cổng 9090 (có thể đổi bằng `PROMETHEUS_PORT`). [Cấu hình thu thập](../monitoring/prometheus.yml)
+
+1. Mở [trang Targets](http://127.0.0.1:9090/targets) và chờ target của job `diagramio` chuyển sang **UP**. Trong trang Query, chạy `up{job="diagramio"}`. Với một backend, kết quả phải có một chuỗi bằng 1.
+2. Chạy `docker compose @compose up -d --scale app=2`. Sau khi cả hai backend sẵn sàng, cùng truy vấn phải có hai nhãn `instance` khác nhau và cả hai bằng 1. Truy vấn `hikaricp_connections_max{job="diagramio"}` xác nhận Prometheus đã lưu được số liệu ứng dụng từ cả hai.
+3. Qua Nginx, gọi `GET /api/v1/health` để kiểm tra API. Gọi `GET /actuator/prometheus` trên cùng cổng và xác nhận phản hồi không chứa số liệu. Chỉ trình thu thập trong mạng Docker cần truy cập cổng 9091.
+4. Khi kết thúc lượt đo, chạy `docker compose @compose down` để dừng stack. Nếu cần lưu kết quả, xuất dữ liệu cần dùng trước khi dỡ container Prometheus.
+
+**Kết quả xác minh trên Docker Compose:** Với một backend, Prometheus trả về một target `UP`. Sau khi tăng lên hai, Prometheus trả về hai giá trị `up = 1` và hai chuỗi `hikaricp_connections_max` ứng với hai instance. Qua Nginx, yêu cầu ẩn danh đến health trả HTTP 200, còn yêu cầu đến endpoint số liệu trả HTTP 401.
 
 ## Bước 4. Kiểm tra ba nhóm chỉ số bằng lưu lượng nhỏ
 

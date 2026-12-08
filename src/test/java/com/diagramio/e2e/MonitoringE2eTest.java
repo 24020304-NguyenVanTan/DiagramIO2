@@ -22,8 +22,7 @@ class MonitoringE2eTest extends E2eTestBase {
         assertStatus(get(API + "/health").send(), 200);
 
         String endpoint = "http://127.0.0.1:" + managementPort + "/actuator/prometheus";
-        assertStatus(get(endpoint).header("Accept", "text/plain").send(), 401);
-        Res metrics = get(endpoint).bearer(user.accessToken()).header("Accept", "text/plain").send();
+        Res metrics = get(endpoint).header("Accept", "text/plain").send();
         assertStatus(metrics, 200);
         assertThat(metrics.body()).contains("hikaricp_connections_active{",
                 "hikaricp_connections_max{", "hikaricp_connections_pending{");
