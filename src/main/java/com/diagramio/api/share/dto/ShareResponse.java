@@ -23,7 +23,10 @@ public record ShareResponse(
         String role,
 
         @Schema(description = "Thời gian tạo liên kết")
-        Instant createdAt
+        Instant createdAt,
+
+        @Schema(description = "Thời điểm hết hạn liên kết (null nếu không giới hạn)", nullable = true)
+        Instant expiresAt
 ) {
     public static ShareResponse fromDomain(DiagramShare share, String shareUrl) {
         return new ShareResponse(
@@ -32,7 +35,8 @@ public record ShareResponse(
                 share.getShareToken(),
                 shareUrl,
                 share.getRole().value(),
-                share.getCreatedAt()
+                share.getCreatedAt(),
+                share.getExpiresAt()
         );
     }
 }
