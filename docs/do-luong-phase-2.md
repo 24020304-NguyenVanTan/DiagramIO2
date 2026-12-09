@@ -1,6 +1,6 @@
 # Hướng dẫn triển khai đo lường cho DiagramIO – Phase 2
 
-**Trạng thái:** Đã đo baseline, bật xuất số liệu và xác nhận Prometheus thu thập từ một rồi hai bản backend (bước 1–3). Bước 4–5 kiểm tra các chỉ số bằng lưu lượng nghiệp vụ và chạy lại tải. [Kết quả và CSV của ba mức tải](do-luong/baseline-compose/README.md)
+**Trạng thái:** Đã hoàn thành bước 1–4, bao gồm đối chiếu bộ đếm HTTP, histogram và pool PostgreSQL bằng lưu lượng nghiệp vụ. Bước 5 sẽ chạy lại tải với 10, 50 và 100 người dùng. [Kết quả baseline](do-luong/baseline-compose/README.md)
 
 Ở mức 50 người dùng, README ghi nhận p95 tổng là 46 ms. Khi tăng lên 100 người dùng, p95 lên 110 ms dù cả hai lượt đều ghi nhận 0% lỗi. Muốn giải thích hiện tượng này, nhóm cần biết API nào chậm lên và tại thời điểm đó có yêu cầu nào đang chờ kết nối PostgreSQL. Đây là mục tiêu của hạng mục **Đo lường** ở mục 7. [Kịch bản và kết quả ban đầu](../README.md#6-kiểm-thử-tải-trên-kaggle)
 
@@ -88,6 +88,24 @@ sum by (method, uri) (
 | `hikaricp_connections_pending{job="diagramio"}` | Số yêu cầu đang chờ lấy kết nối tại thời điểm thu thập |
 
 **Kiểm tra:** Sau vài lần lấy mẫu, xác nhận bộ đếm HTTP có cả mã thành công và mã 409, histogram có dữ liệu cho API cập nhật và các chỉ số pool có nhãn của đúng instance. Giá trị `pending = 0` là một phép đo hợp lệ. Nếu truy vấn không trả chuỗi số liệu nào, kiểm tra target, tên metric và profile trước khi diễn giải.
+
+### Kết quả thực đo ngày 09/12/2026
+
+Lượt thử chạy trên một backend ở commit `4bb39c2` trong project Compose riêng. Để tái lập, đăng nhập, tạo sơ đồ, tạo và mở một link xem. Gửi một lần sửa hợp lệ rồi gửi lại phiên bản cũ để khởi tạo cả hai chuỗi đếm `200` và `409`. Chờ 65 giây để lấy đủ mẫu và tách các thao tác chuẩn bị khỏi cửa sổ truy vấn một phút.
+
+Từ **11:52:08 đến 11:52:32 (UTC+7)**, gửi bốn đợt cập nhật. Mỗi đợt gồm ba lần lưu bằng phiên bản mới nhất và một lần lưu bằng phiên bản cũ, sau đó nghỉ sáu giây để Prometheus kịp thu thập. Đọc ba truy vấn PromQL ở trên tại cùng thời điểm kết thúc, rồi đọc lại sơ đồ để xác nhận tiêu đề, nội dung và phiên bản vẫn khớp với lần lưu thành công cuối cùng (phiên bản 14).
+
+| Phép đối chiếu | Kết quả |
+|---|---|
+| Bộ đếm `PUT /api/v1/diagrams/{id}` | HTTP 200 tăng từ 1 lên 13, HTTP 409 tăng từ 1 lên 5. Chênh lệch khớp đủ 12 lần lưu thành công và 4 lần bị từ chối. |
+| Tỷ lệ lỗi HTTP | PromQL trả 25,00%, khớp với 4/16 yêu cầu. Cả bốn lỗi đều là xung đột phiên bản được tạo chủ đích. |
+| Thông lượng và độ trễ của PUT | `rate(...[1m])` trả 0,291 yêu cầu/giây. p95 ước tính từ histogram là 44,86 ms. Đây là kết quả kiểm tra truy vấn với lưu lượng nhỏ. |
+| Nhãn route | Prometheus ghi `/api/v1/diagrams/{id}` và `/api/v1/shares/{token}`. Đã kiểm tra các giá trị nhãn `uri` không chứa ID hoặc token thật của lượt thử. |
+| Pool PostgreSQL | Target `172.20.0.4:9091` báo `up = 1`. Cả năm mẫu của `HikariPool-1` ghi nhận 0 kết nối đang dùng, giới hạn 10 và 0 yêu cầu chờ. Giao dịch ngắn có thể hoàn tất giữa hai lần lấy mẫu. |
+
+![Số kết nối và số yêu cầu chờ tại năm thời điểm thu thập](do-luong/buoc-4/pool.png)
+
+[CSV gốc của năm mẫu pool, kèm thời điểm và nhãn instance](do-luong/buoc-4/pool.csv)
 
 ## Bước 5. Chạy lại tải và nghiệm thu
 
