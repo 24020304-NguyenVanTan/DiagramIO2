@@ -1,6 +1,6 @@
 # Hướng dẫn triển khai đo lường cho DiagramIO – Phase 2
 
-**Trạng thái:** Đã hoàn thành bước 1–4, bao gồm đối chiếu bộ đếm HTTP, histogram và pool PostgreSQL bằng lưu lượng nghiệp vụ. Bước 5 sẽ chạy lại tải với 10, 50 và 100 người dùng. [Kết quả baseline](do-luong/baseline-compose/README.md)
+**Trạng thái:** Đã hoàn thành cả năm bước. Ngày 09/12/2026, nhóm đo lại ở 10, 50 và 100 người dùng, rồi đối chiếu số liệu Locust, Prometheus và HikariCP. [Kết quả baseline](do-luong/baseline-compose/README.md) · [Báo cáo nghiệm thu](do-luong/buoc-5/README.md)
 
 Ở mức 50 người dùng, README ghi nhận p95 tổng là 46 ms. Khi tăng lên 100 người dùng, p95 lên 110 ms dù cả hai lượt đều ghi nhận 0% lỗi. Muốn giải thích hiện tượng này, nhóm cần biết API nào chậm lên và tại thời điểm đó có yêu cầu nào đang chờ kết nối PostgreSQL. Đây là mục tiêu của hạng mục **Đo lường** ở mục 7. [Kịch bản và kết quả ban đầu](../README.md#6-kiểm-thử-tải-trên-kaggle)
 
@@ -111,9 +111,9 @@ Từ **11:52:08 đến 11:52:32 (UTC+7)**, gửi bốn đợt cập nhật. Mỗ
 
 Lặp lại bước 1 với đo lường đã bật. Lấy p95 phía client từ Locust và p95 phía server từ Prometheus trong cùng khoảng tải ổn định. Với cửa sổ PromQL `[1m]`, bắt đầu đọc sau ít nhất một phút ở mức tải đang xét để tránh lẫn mẫu của mức trước. Ghi cả chi phí thu thập nếu Prometheus dùng chung máy 4 vCPU với ứng dụng.
 
-| Mức tải | Lượt chạy | RPS Locust | p95 Locust (ms) | p95 server của API khôi phục (ms) | Lỗi HTTP (%) | Pool active/max và pending cao nhất theo instance |
-|---|---|---:|---:|---:|---:|---|
-| 10 / 50 / 100 | Điền một dòng mỗi mức và mỗi lượt trước/sau | | | | | |
+**Kết quả nghiệm thu.** Trong ba lượt chính thức sau khi bật monitoring, CSV Locust ghi nhận 251.601 yêu cầu và 0 lỗi. Chênh lệch thông lượng lớn nhất ở mức 50 người: từ 994,98 xuống 573,98 yêu cầu/giây, trong khi p95 toàn lượt tăng từ 26 lên 71 ms. Mỗi cấu hình được đo một lần nên chưa thể xác định riêng ảnh hưởng của monitoring.
+
+Ở mức 100 người, p95 toàn lượt vẫn là 140 ms. Trong phút tải ổn định, p95 của riêng API khôi phục là 126 ms phía client và 9,1 ms phía server. Pool đạt tối đa 5/10 kết nối đang dùng và không ghi nhận yêu cầu chờ trong các mẫu 5 giây. [Bảng trước/sau, truy vấn, cửa sổ đo và CSV theo từng API](do-luong/buoc-5/README.md)
 
 Ở lượt trước khi tích hợp, ghi “chưa thu thập” cho các chỉ số nội bộ. Với lượt sau, nếu p95 của API khôi phục tăng cùng lúc pool gần đầy và `pending` tăng liên tiếp, hãy kiểm tra thời gian giữ kết nối, truy vấn và giao dịch khôi phục. Nếu p95 tăng trong khi pool còn dư, dữ liệu hiện có chưa đủ để quy nguyên nhân cho pool. Các đợt chờ ngắn hơn chu kỳ lấy mẫu có thể không xuất hiện trên đồ thị.
 
