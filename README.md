@@ -252,6 +252,7 @@ Baseline cố ý chưa tối ưu. Các hướng dưới đây đều đo đượ
 
 ## 8. Tài liệu liên quan
 
+- [Báo cáo so sánh đo lường Phase 1 và hiện tại](docs/monitoring/README.md) trình bày những nâng cấp, kết quả kiểm thử tải và ví dụ phân tích độ trễ.
 - [docs/openapi.yaml](docs/openapi.yaml): đặc tả API dạng OpenAPI 3.1. Xem trực quan bằng cách mở file trong [Swagger Editor](https://editor.swagger.io) (File, Import file) hoặc extension OpenAPI của VS Code.
 - [docs/luong-nghiep-vu.md](docs/luong-nghiep-vu.md): flowchart các luồng xác thực, phân quyền, cập nhật sơ đồ, phiên bản và chia sẻ.
 # DiagramIO pha 2

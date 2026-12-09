@@ -8,9 +8,9 @@
 | [50](u50_stats.csv) | 10:40:39–10:43:39 | 177,977 | 994.98 | 26 | 35 | 0 (0.00%) |
 | [100](u100_stats.csv) | 10:43:39–10:46:41 | 127,274 | 711.24 | 140 | 170 | 0 (0.00%) |
 
-Bấm số người dùng để xem chi tiết từng endpoint. Locust ghi CSV định kỳ. Bảng dùng lần ghi CSV cuối cùng của mỗi lượt, nên số yêu cầu có thể thấp hơn dòng tổng in ra khi tiến trình dừng. Xem diễn biến trong [lượt 10 người](u10_stats_history.csv), [lượt 50 người](u50_stats_history.csv) và [lượt 100 người](u100_stats_history.csv).
+Bấm số người dùng để xem chi tiết từng endpoint. Locust ghi CSV định kỳ. Bảng dùng lần ghi CSV cuối cùng của mỗi lượt, nên số yêu cầu có thể thấp hơn dòng tổng in ra khi tiến trình dừng.
 
-Từ 50 lên 100 người dùng, thông lượng giảm khoảng 28,5% và p95 tăng từ 26 lên 140 ms. Cả ba lượt đều ghi nhận 0 lỗi. Bước 5 sẽ dùng các mốc này để đối chiếu với độ trễ trong backend và số yêu cầu chờ kết nối tại cùng mức tải.
+Từ 50 lên 100 người dùng, thông lượng giảm khoảng 28,5% và p95 tăng từ 26 lên 140 ms. Cả ba lượt đều ghi nhận 0 lỗi. [Báo cáo so sánh với phiên bản hiện tại](../README.md)
 
 ## Điều kiện của lượt đo
 
@@ -21,7 +21,7 @@ Từ 50 lên 100 người dùng, thông lượng giảm khoảng 28,5% và p95 t
 - Locust gọi Nginx ở `http://127.0.0.1:18089`. Mỗi người ảo chọn ngẫu nhiên một trong 100 tài khoản, đăng nhập một lần rồi lặp tạo → sửa → lưu mốc → khôi phục → tạo link view → mở link. Thời gian nghỉ ngẫu nhiên 10–50 ms sau mỗi task. Mỗi lượt chính thức gồm cả đăng nhập và tăng tải.
 - Dùng nguyên nội dung locustfile từ ô `%%writefile locustfile.py` của [notebook ở mục 6 README](https://www.kaggle.com/code/minhwayne/diagramio). SHA-256 của nội dung UTF-8 sau khi bỏ dòng magic là `9eed9e513f7112b39b3b41cc995ccf105ac20e197caf762601b9643f13bcce05`.
 
-## Lặp lại ở bước 5
+## Cách đo lại
 
 1. Dùng cùng cấu hình Docker, một backend và cùng phiên bản Locust. Trong một project có volume PostgreSQL mới, đăng ký 100 tài khoản bằng ô seed của notebook, đổi địa chỉ đích sang API cục bộ. Kiểm tra đủ 100 lần tạo tài khoản thành công.
 2. Chạy lệnh dưới với `locustfile.py` trích từ notebook. Giữ nguyên một tiến trình backend và cùng database trong cả bốn lượt. Warm-up thực tế diễn ra lúc 10:36:37–10:37:38.
