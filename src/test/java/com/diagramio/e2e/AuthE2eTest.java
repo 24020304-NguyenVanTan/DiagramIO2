@@ -221,10 +221,10 @@ class AuthE2eTest extends E2eTestBase {
         assertStatus(first, 200);
         Res reuse = post(API + "/auth/refresh-token").json(obj("refreshToken", a.refreshToken())).send();
         assertError(reuse, 401);
-        // the newly issued refresh token still works
+        // reuse detection revokes the entire token family, including the newly issued token
         Res next = post(API + "/auth/refresh-token")
                 .json(obj("refreshToken", first.json().path("refreshToken").asText())).send();
-        assertStatus(next, 200);
+        assertError(next, 401);
     }
 
     @Test
