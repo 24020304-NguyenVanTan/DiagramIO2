@@ -183,7 +183,7 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 ### Kết quả kiểm thử chi tiết theo từng mức tải
 
 #### Mức tải 10 Users (Tải nhẹ)
-* **Tổng RPS:** 329.78 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 7 ms | **p99 Tổng:** 9 ms
+* **Tổng RPS:** 286.18 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 14 ms | **p99 Tổng:** 17 ms
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 ---
 
 #### Mức tải 50 Users (Tải trung bình)
-* **Tổng RPS:** 736.22 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 46 ms | **p99 Tổng:** 56 ms
+* **Tổng RPS:** 583.59 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 63 ms | **p99 Tổng:** 79 ms
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
@@ -213,7 +213,7 @@ Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQ
 ---
 
 #### Mức tải 100 Users (Tải cao)
-* **Tổng RPS:** 747.49 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 110 ms | **p99 Tổng:** 130 ms
+* **Tổng RPS:** 598.01 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 140 ms | **p99 Tổng:** 170 ms
 
 | Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
 |---|---|---|---|---|
