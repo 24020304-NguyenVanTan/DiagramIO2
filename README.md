@@ -263,3 +263,77 @@ Baseline cố ý chưa tối ưu. Các hướng dưới đây đều đo đượ
 - Theo như gợi ý hướng cải tiến của nhóm pha 1 đã thử nghiệm nhưng kịch bản kiểm thử nặng về ghi, thêm index làm giảm 1% RPS, Caffeine giảm RPS ~2% và làm mất tính đúng đắn khi scale app, Redis làm giảm 15% RPS và đặc biệt khi scale 2 instances làm mất 25% RPS do CPU bottleneck. Quyết định không cài đặt
 ## 6. Kiểm thử tải trên Kaggle
 Link notebook: [https://www.kaggle.com/code/ngvntan/diagramio2]
+
+Toàn bộ hệ thống gồm ứng dụng Spring Boot (Java 21), CSDL PostgreSQL 16 và công cụ Locust (headless) được khởi chạy trực tiếp trên cùng một Kaggle Notebook (`localhost:8080`). Việc kiểm thử trên `localhost` giúp loại bỏ hoàn toàn độ trễ đường truyền Internet và đo lường chính xác hiệu năng thực tế của Backend. Kết quả dưới đây là mốc baseline; pha 2 cần chạy lại cùng cấu hình và kịch bản để so sánh.
+
+| Thông số | Giá trị |
+|---|---|
+| Máy | Kaggle Notebook CPU: 4 vCPU, 31 GB RAM |
+| Phần mềm | Java 21, PostgreSQL 16, Locust (Python 3.13) |
+| Mã nguồn được đo | commit bcc0d20, nay laf branch kaggle-rps-test|
+| Dữ liệu ban đầu | Pre-seed sẵn 100 tài khoản cố định vào CSDL trước khi đo |
+| Kịch bản | Mỗi Virtual User đăng nhập 1 lần duy nhất lúc khởi tạo (`on_start`), sau đó chạy lặp liên tục chuỗi 5 bước nghiệp vụ (Tạo sơ đồ → Sửa & Snapshot → Khôi phục → Tạo link chia sẻ → Truy cập link chia sẻ) cho đến hết thời gian đo. |
+
+### Cách chạy trên Kaggle Notebook:
+1. Cài đặt JDK 21, PostgreSQL 16 và Locust (`pip install locust`).
+2. Chuyển cơ chế xác thực PostgreSQL sang `trust` cho `localhost` và tạo database `diagramio`.
+3. Clone repository, build ứng dụng bằng `./mvnw clean package -DskipTests` và chạy `java -jar target/diagramio-0.0.1-SNAPSHOT.jar &` (Flyway tự động tạo bảng).
+4. Khởi tạo dữ liệu mẫu (Pre-seed 100 users) và thực thi script Locust đo tải ở các mức 10, 50, 100 users.
+
+---
+
+### Kết quả kiểm thử chi tiết theo từng mức tải
+
+#### Mức tải 10 Users (Tải nhẹ)
+* **Tổng RPS:** 312.83 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 9 ms | **p99 Tổng:** 12 ms
+
+| Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
+|---|---|---|---|---|
+| POST /api/v1/auth/login *(on_start)* | 0.06 | 425 | 425 | 0.0% |
+| POST /api/v1/diagrams | 52.16 | 8 | 10 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 52.14 | 9 | 13 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 52.14 | 9 | 11 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 52.12 | 11 | 13 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 52.11 | 10 | 12 | 0.0% |
+| GET /api/v1/shares/[token] | 52.11 | 4 | 5 | 0.0% |
+
+---
+
+#### Mức tải 50 Users (Tải trung bình)
+* **Tổng RPS:** 1119.40 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 29 ms | **p99 Tổng:** 42 ms
+
+| Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
+|---|---|---|---|---|
+| POST /api/v1/auth/login *(on_start)* | 0.28 | 500 | 537 | 0.0% |
+| POST /api/v1/diagrams | 186.65 | 25 | 36 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 186.58 | 30 | 42 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 186.56 | 28 | 39 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 186.51 | 31 | 43 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 186.43 | 33 | 48 | 0.0% |
+| GET /api/v1/shares/[token] | 186.39 | 23 | 35 | 0.0% |
+
+---
+
+#### Mức tải 100 Users (Tải cao)
+* **Tổng RPS:** 1146.67 requests/s | **Tổng Tỉ lệ lỗi:** 0.0% | **p95 Tổng:** 120 ms | **p99 Tổng:** 180 ms
+
+| Phương thức & Endpoint | RPS | p95 (ms) | p99 (ms) | Tỉ lệ lỗi |
+|---|---|---|---|---|
+| POST /api/v1/auth/login *(on_start)* | 0.56 | 490 | 570 | 0.0% |
+| POST /api/v1/diagrams | 192.21 | 140 | 170 | 0.0% |
+| PUT /api/v1/diagrams/[id] | 191.15 | 120 | 180 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions | 191.09 | 100 | 150 | 0.0% |
+| POST /api/v1/diagrams/[id]/versions/[version_id]/restore | 190.99 | 110 | 160 | 0.0% |
+| POST /api/v1/diagrams/[id]/shares | 190.90 | 150 | 210 | 0.0% |
+| GET /api/v1/shares/[token] | 190.79 | 120 | 170 | 0.0% |
+
+---
+
+### Nhận xét & Đánh giá hiệu năng Baseline
+1. **Thông lượng tối đa (Maximum Throughput):** Sau khi chỉnh sửa pha 2 và giảm tải locust, thông lượng hệ thống đạt mốc ngưỡng giới hạn ~1150 RPS trên cấu hình 4 vCPU của Kaggle.
+2. **Độ trễ:** 
+   * Ở mức 10 users: Độ trễ phản hồi thấp, p95 chỉ từ 10ms – 13ms.
+   * Ở mức 50 users: Độ trễ giữ ổn định ở mốc 30ms – 40ms.
+   * Ở mức 100 users: Tổng RPS bắt đầu chạm trần bão hòa (~1150 req/s), độ trễ p95 tăng lên 100ms – 160ms nhưng hệ thống vẫn phản hồi dưới 0.15s.
+3. **Độ tin cậy:** Tỉ lệ lỗi ghi nhận 0.0% trên toàn bộ 3 mức tải, khẳng định tính toàn vẹn dữ liệu và khả năng quản lý connection pool của Spring Boot + PostgreSQL vận hành rất chính xác.
+
