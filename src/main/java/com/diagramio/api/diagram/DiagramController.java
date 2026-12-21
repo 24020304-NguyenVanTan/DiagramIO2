@@ -4,6 +4,7 @@ import com.diagramio.api.CurrentUser;
 import com.diagramio.api.diagram.dto.CreateDiagramRequest;
 import com.diagramio.api.diagram.dto.DiagramResponse;
 import com.diagramio.api.diagram.dto.DiagramSummaryResponse;
+import com.diagramio.api.diagram.dto.PatchDiagramRequest;
 import com.diagramio.api.diagram.dto.UpdateDiagramRequest;
 import com.diagramio.api.dto.ErrorResponse;
 import com.diagramio.api.dto.PageResponse;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -130,6 +132,30 @@ public class DiagramController {
         return DiagramResponse.from(diagramService.updateDiagram(
                 id, request.title(), DiagramType.from(request.diagramType()),
                 DiagramData.of(request.data().toString()),
+                request.isPublic(),
+                caller, request.version()));
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Cập nhật một phần sơ đồ (JSON Patch RFC 6902)",
+            description = "Owner hoặc người có link edit. Chỉ gửi mảng thao tác patch thay vì toàn bộ data. "
+                    + "Bắt buộc gửi version đang thấy; lệch hoặc phép test thất bại trả 409. "
+                    + "Kết quả sau patch phải giữ object có mảng nodes và edges, tối đa 2 MB. Chỉ owner đổi được isPublic.")
+    @ApiResponse(responseCode = "200", description = "Đã áp dụng patch, version tăng 1")
+    @ApiResponse(responseCode = "403", description = "Không có quyền sửa",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy sơ đồ",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Sơ đồ đã bị người khác sửa (version lệch) hoặc thao tác test thất bại",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public DiagramResponse patch(
+            @PathVariable UUID id,
+            @Valid @RequestBody PatchDiagramRequest request,
+            Caller caller) {
+        DiagramType diagramType = request.diagramType() == null ? null : DiagramType.from(request.diagramType());
+        return DiagramResponse.from(diagramService.patchDiagram(
+                id, request.title(), diagramType,
+                request.patch().toString(),
                 request.isPublic(),
                 caller, request.version()));
     }

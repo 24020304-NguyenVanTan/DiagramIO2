@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -186,6 +187,52 @@ class DiagramControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nodes").isArray())
                 .andExpect(jsonPath("$.data.edges").isArray());
+    }
+
+    @Test
+    void patchReturns200ForValidJsonPatch() throws Exception {
+        String patchJson = "[{\"op\":\"add\",\"path\":\"/nodes/-\",\"value\":{\"id\":\"n1\"}}]";
+        Diagram patched = new Diagram(DIAGRAM_ID, "Orders", DiagramType.ERD,
+                DiagramData.fromStorage("{\"nodes\":[{\"id\":\"n1\"}],\"edges\":[]}"), 2,
+                false, USER_ID, USER_ID, null, null);
+        when(diagramService.patchDiagram(eq(DIAGRAM_ID), eq(null), eq(null),
+                eq(patchJson), eq(null), eq(Caller.user(USER_ID)), eq(1)))
+                .thenReturn(patched);
+
+        mockMvc.perform(patch("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":1,"patch":[{"op":"add","path":"/nodes/-","value":{"id":"n1"}}]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.data.nodes[0].id").value("n1"));
+    }
+
+    @Test
+    void patchReturns409ForVersionConflict() throws Exception {
+        when(diagramService.patchDiagram(eq(DIAGRAM_ID), eq(null), eq(null),
+                eq("[]"), eq(null), eq(Caller.user(USER_ID)), eq(1)))
+                .thenThrow(new OptimisticLockConflictException(DIAGRAM_ID, 1, 2));
+
+        mockMvc.perform(patch("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .with(user(USER_ID.toString()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":1,"patch":[]}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void patchRequiresAuthentication() throws Exception {
+        mockMvc.perform(patch("/api/v1/diagrams/{id}", DIAGRAM_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":1,"patch":[]}
+                                """))
+                .andExpect(status().isUnauthorized());
     }
 
     private Diagram diagram() {

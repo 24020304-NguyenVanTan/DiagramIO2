@@ -77,6 +77,7 @@ Mọi endpoint có tiền tố `/api/v1`. Đặc tả đầy đủ (request, res
 | | GET | `/diagrams/public` | Danh sách sơ đồ công khai | Công khai |
 | | GET | `/diagrams/{id}` | Chi tiết sơ đồ kèm dữ liệu | Sơ đồ công khai, chủ, hoặc có link |
 | | PUT | `/diagrams/{id}` | Cập nhật sơ đồ, kèm `version` | Chủ hoặc link edit |
+| | PATCH | `/diagrams/{id}` | Cập nhật một phần sơ đồ bằng JSON Patch (RFC 6902), kèm `version` | Chủ hoặc link edit |
 | | DELETE | `/diagrams/{id}` | Xóa sơ đồ | Chủ |
 | Phiên bản | GET | `/diagrams/{id}/versions` | Danh sách phiên bản, mới nhất trước | Chủ hoặc có link |
 | | POST | `/diagrams/{id}/versions` | Lưu phiên bản mới kèm ghi chú | Chủ hoặc link edit |
@@ -244,7 +245,7 @@ Baseline cố ý chưa tối ưu. Các hướng dưới đây đều đo đượ
 | Hiệu năng truy vấn | Chỉ có index trên `diagrams.owner_id`. Tìm theo tên dùng `LIKE '%...%'` nên phải quét toàn bộ sơ đồ của người dùng | Thêm index cho `diagram_shares.diagram_id` và `diagrams.is_public`; dùng `pg_trgm` cho tìm kiếm theo tên |
 | Hiệu năng danh sách | API danh sách không trả `data` nhưng vẫn đọc cả cột này (tới 2 MB mỗi sơ đồ). Mỗi lần lấy danh sách có thể chạy tới 4 câu lệnh (hai lần SELECT, hai lần COUNT) | Chỉ đọc các cột cần thiết; gộp phần đếm vào một câu lệnh hoặc chuyển sang phân trang theo con trỏ, kèm sắp xếp theo `updated_at` |
 | Hiệu năng đọc | Mọi lần xem sơ đồ và mọi request có `X-Share-Token` đều truy vấn CSDL | Cache sơ đồ hay được đọc và kết quả tra token (Caffeine khi chạy một bản, Redis khi chạy nhiều bản), xóa cache khi sơ đồ được sửa hoặc link bị thu hồi |
-| Dung lượng dữ liệu | Mỗi lần sửa gửi lại toàn bộ `data`; mỗi phiên bản lưu nguyên một bản sao `data` | Nén response bằng gzip; chỉ gửi phần thay đổi (JSON Patch); lưu phiên bản dạng phần khác biệt hoặc nén |
+| Dung lượng dữ liệu | Mỗi lần sửa gửi lại toàn bộ `data`; mỗi phiên bản lưu nguyên một bản sao `data` | **Đã triển khai một phần:** Thêm `PATCH /api/v1/diagrams/{id}` hỗ trợ JSON Patch (RFC 6902) để chỉ gửi phần thay đổi trên `data` (giữ nguyên `PUT`, không bật nén gzip) |
 | Khả năng mở rộng | Chạy một bản app. App không giữ trạng thái phiên (JWT), khóa và `version` nằm trong CSDL | Chạy nhiều bản app sau load balancer (ví dụ `docker compose up --scale app=3` cùng nginx); khi CSDL thành nút thắt thì thêm bản sao chỉ đọc và chỉnh pool kết nối |
 | Cộng tác thời gian thực | Hai người cùng sửa thì người lưu sau nhận 409 và phải tải lại sơ đồ | **Đã triển khai (chuyển từ pha 2 sang):** WebSocket `/api/v1/ws/diagrams/{diagramId}` chuyển tiếp và lưu gói tin CRDT nhị phân (Yjs/Automerge) qua khung binary (`0x00` CRDT update, `0x01` awareness), cấp danh tính khách/người dùng (`WELCOME`, `PARTICIPANT_JOINED`, `PARTICIPANT_LEFT`), dùng `InMemoryCollaborationBroker` (không dùng Redis) |
 | Bảo mật | Không giới hạn số lần đăng nhập sai; link chia sẻ không có hạn dùng; chưa cấu hình CORS nên frontend ở domain khác chưa gọi được API | **Đã triển khai (chuyển từ pha 2 sang):** Giới hạn tần suất đăng nhập sai (`429 Too Many Requests` + `Retry-After`); phát hiện refresh token bị dùng lại qua `family_id` để thu hồi toàn bộ chuỗi token; hỗ trợ thời hạn `expiresAt` tùy chọn cho link chia sẻ (tự vô hiệu khi hết hạn); cấu hình CORS chỉ cho phép whitelist origin trong `CORS_ALLOWED_ORIGINS` |

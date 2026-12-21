@@ -66,6 +66,36 @@ public class DiagramService {
         return repository.save(current);
     }
 
+    /**
+     * Cập nhật một phần sơ đồ bằng RFC 6902 JSON Patch trên {@code data}.
+     * Các trường metadata ({@code title}, {@code diagramType}, {@code isPublic}) nếu null sẽ giữ nguyên.
+     * Chỉ owner đổi được {@code isPublic}. Vẫn dùng optimistic locking bằng {@code requestVersion}.
+     */
+    public Diagram patchDiagram(UUID id, String title, DiagramType diagramType, String patchJson,
+                                Boolean isPublic, Caller caller, Integer requestVersion) {
+        if (id == null) {
+            throw new InvalidInputException("Diagram id is required");
+        }
+        Diagram current = access.require(id, caller, Permission.EDIT);
+        checkVersion(id, requestVersion, current.getVersion());
+        if (title != null && title.isBlank()) {
+            throw new InvalidInputException("title must not be blank");
+        }
+
+        DiagramData patchedData = current.getData().applyPatch(patchJson);
+        Instant now = Instant.now();
+        String newTitle = title != null ? title : current.getTitle();
+        DiagramType newType = diagramType != null ? diagramType : current.getDiagramType();
+        if (title != null || diagramType != null) {
+            current.updateMetadata(newTitle, newType, caller.userId(), now);
+        }
+        current.replaceContent(patchedData, caller.userId(), now);
+        if (isPublic != null && Permission.MANAGE.isGrantedTo(caller, current)) {
+            current.setPublic(isPublic);
+        }
+        return repository.save(current);
+    }
+
     public void deleteDiagram(UUID id, Caller caller) {
         access.require(id, caller, Permission.MANAGE);
         repository.deleteById(id);

@@ -55,6 +55,11 @@ public final class DiagramData {
         return new DiagramData(Objects.requireNonNull(json, "stored diagram data must not be null"));
     }
 
+    /** Áp dụng RFC 6902 JSON Patch và kiểm tra lại cấu trúc/dung lượng kết quả (tối đa 2 MB). */
+    public DiagramData applyPatch(String patchJson) {
+        return JsonPatch.apply(this, patchJson);
+    }
+
     public String json() {
         return json;
     }

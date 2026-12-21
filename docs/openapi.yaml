@@ -374,6 +374,65 @@ paths:
       summary: Chi tiết sơ đồ kèm data
       tags:
       - Diagrams
+    patch:
+      description: "Owner hoặc người có link edit. Chỉ gửi mảng thao tác patch (RFC 6902)\
+        \ thay vì toàn bộ data. Bắt buộc gửi version đang thấy; lệch hoặc phép test\
+        \ thất bại trả 409. Kết quả sau patch phải giữ object có mảng nodes và edges,\
+        \ tối đa 2 MB. Chỉ owner đổi được isPublic."
+      operationId: patch
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchDiagramRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DiagramResponse"
+          description: Đã áp dụng patch, version tăng 1
+        "400":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Dữ liệu không hợp lệ
+        "401":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Chưa đăng nhập
+        "403":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Không có quyền sửa
+        "404":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Không tìm thấy sơ đồ
+        "409":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+          description: Sơ đồ đã bị người khác sửa (version lệch) hoặc thao tác test thất bại
+      summary: Cập nhật một phần sơ đồ (JSON Patch RFC 6902)
+      tags:
+      - Diagrams
     put:
       description: "Owner hoặc người có link edit. Bắt buộc gửi version đang thấy;\
         \ lệch thì 409. data phải là object có mảng nodes và edges, tối đa 2 MB. Chỉ\
@@ -1123,6 +1182,31 @@ components:
         totalPages:
           type: integer
           format: int32
+    PatchDiagramRequest:
+      type: object
+      properties:
+        diagramType:
+          type: string
+          pattern: UML|ERD
+        isPublic:
+          type: boolean
+        patch:
+          type: array
+          example:
+          - op: add
+            path: /nodes/-
+            value:
+              id: n1
+        title:
+          type: string
+          maxLength: 255
+          minLength: 1
+        version:
+          type: integer
+          format: int32
+      required:
+      - patch
+      - version
     RefreshTokenRequest:
       type: object
       properties:

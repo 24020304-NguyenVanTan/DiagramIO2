@@ -226,6 +226,43 @@ class DiagramServiceTest {
         verify(repository).deleteById(id);
     }
 
+    @Test
+    void patchDiagramAppliesJsonPatchAndKeepsOmittedMetadata() {
+        UUID id = UUID.randomUUID();
+        Diagram current = diagram(id, 2);
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(current));
+        when(repository.save(any(Diagram.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Diagram patched = service.patchDiagram(
+                id, null, null,
+                "[{\"op\":\"add\",\"path\":\"/nodes/-\",\"value\":{\"id\":\"n1\"}}]",
+                null, Caller.user(current.getOwnerId()), 2);
+
+        assertEquals("Orders", patched.getTitle());
+        assertEquals(DiagramType.ERD, patched.getDiagramType());
+        assertEquals("{\"nodes\":[{\"id\":\"n1\"}],\"edges\":[]}", patched.getData().json());
+        assertFalse(patched.isPublic());
+        verify(repository).save(current);
+    }
+
+    @Test
+    void patchDiagramIgnoresIsPublicForShareEditorAndRejectsStaleVersion() {
+        UUID id = UUID.randomUUID();
+        Diagram current = diagram(id, 2);
+        when(repository.findById(id)).thenReturn(java.util.Optional.of(current));
+        when(repository.save(any(Diagram.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Diagram patched = service.patchDiagram(
+                id, "Renamed", null, "[]", true,
+                Caller.shareToken(id, ShareRole.EDIT), 2);
+        assertEquals("Renamed", patched.getTitle());
+        assertFalse(patched.isPublic());
+
+        assertThrows(OptimisticLockConflictException.class, () -> service.patchDiagram(
+                id, null, null, "[]", null,
+                Caller.user(current.getOwnerId()), 1));
+    }
+
     private Diagram diagram(UUID id, int version) {
         return new Diagram(id, "Orders", DiagramType.ERD, DiagramData.EMPTY, version,
                 false, UUID.randomUUID(), null, null, null);
