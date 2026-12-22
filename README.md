@@ -259,8 +259,12 @@ Baseline cố ý chưa tối ưu. Các hướng dưới đây đều đo đượ
 # DiagramIO pha 2
 ## 1. Cải tiến kiến trúc
 - Sử dụng java vThread để tăng hiệu năng truy vấn
-- Bỏ cột 'data' ra khỏi truy vấn danh sách
-- Scale trên docker tùy ý và trong môi trường Kaggle 2 instance cùng ngnix load balancer(4 vCPU là bottleneck, chưa kể phải chạy cùng ngnix và PostgreSQL)
+- Bỏ cột 'data' ra khỏi truy vấn danh sách, tối ưu số truy vấn cho API GET
+- Scale trên docker tùy ý và trong môi trường Kaggle 2 instance cùng ngnix load balancer(4 vCPU là bottleneck, chưa kể phải chạy cùng ngnix và PostgreSQL). Tuy nhiên kaggle bị bottleneck CPU, hiệu năng giảm khi scale nên cuối cùng ko áp dụng, chỉ dùng trên Docker
+- Thêm API patch, dùng json patch chỉ gửi 1 phần đã sửa về. Vì gói tin nhỏ, việc nén bằng gzip không có ý nghĩa mà con tăng tải CPU, quyết định không cài đặt.
+- WebSocket `/api/v1/ws/diagrams/{diagramId}` chuyển tiếp và lưu gói tin CRDT nhị phân (Yjs/Automerge) qua khung binary (`0x00` CRDT update, `0x01` awareness), cấp danh tính khách/người dùng (`WELCOME`, `PARTICIPANT_JOINED`
+- Giới hạn tần suất đăng nhập sai (`429 Too Many Requests` + `Retry-After`); phát hiện refresh token bị dùng lại qua `family_id` để thu hồi toàn bộ chuỗi token; hỗ trợ thời hạn `expiresAt` tùy chọn cho link chia sẻ (tự vô hiệu khi hết hạn); cấu hình CORS chỉ cho phép whitelist origin trong `CORS_ALLOWED_ORIGINS`
+- Thêm Spring Boot Actuator và Prometheus để theo dõi thời gian xử lý, pool kết nối, tỉ lệ lỗi trong lúc kiểm thử tải
 - Theo như gợi ý hướng cải tiến của nhóm pha 1 đã thử nghiệm nhưng kịch bản kiểm thử nặng về ghi, thêm index làm giảm 1% RPS, Caffeine giảm RPS ~2% và làm mất tính đúng đắn khi scale app, Redis làm giảm 15% RPS và đặc biệt khi scale 2 instances làm mất 25% RPS do CPU bottleneck. Quyết định không cài đặt
 ## 6. Kiểm thử tải trên Kaggle
 Link notebook: [https://www.kaggle.com/code/ngvntan/diagramio2]
